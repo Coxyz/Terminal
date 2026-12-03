@@ -73,6 +73,16 @@ fois puis **jamais écrasés** par les mises à jour. Mets-y tes personnalisatio
 - Ne mets **aucun secret** dans `export.zsh` (`BW_SESSION`, tokens…) : il est
   copié dans les archives de `zsh-backup`.
 
+## Humains et agents
+
+Les surcouches (`ls`→eza, `cat`→bat/glow/lnav, `grep` et `diff` d'oh-my-zsh) ne
+sont posées que pour un **humain dans un vrai terminal**. Dans un agent (Claude
+Code, Codex, Cursor, Gemini CLI — détectés par `CLAUDECODE`, `AI_AGENT`,
+`CODEX_*`…) ou sans TTY, `.zshrc` laisse les commandes standard, et ne charge ni
+atuin ni la proposition de mise à jour. Raison : les agents reprennent les alias
+et fonctions du shell, et `ls -t`, `cat`, `grep -r` y cassaient ou mentaient.
+Leurs commandes ne finissent plus non plus dans l'historique atuin.
+
 ## Listing avec eza
 
 | Commande | Effet |
@@ -170,9 +180,14 @@ TERMINAL_SKIP_ATUIN_LOGIN=true bash -c "$(curl -fsSL …/install.sh)"
 `history_filter` dans `atuin/config.toml` exclut de l'historique les commandes
 sans valeur de rappel : listing (`ls`, `l`, `ll`, `la`, `lt`), navigation
 (`cd`, `z`), `clear`/`cls`/`pwd`/`exit`/`reload`, les alias atuin eux-mêmes et
-les raccourcis `zsh-*`. Une dernière règle écarte les commandes contenant
-visiblement un secret (`export *TOKEN=`, `--password=`) — utile puisque
-l'historique part sur le serveur.
+les raccourcis `zsh-*`, `fg`/`bg`/`jobs`/`history`.
+
+Les commandes contenant **un secret en clair** sont écartées aussi, puisque
+l'historique part sur le serveur : variables `*_TOKEN=`, `*_PASSWORD=`,
+`*_KEY=`, `--password x`, `Bearer …`, `?key=…` dans une URL,
+`user:pass@` dans une URL, `curl -u`, `mysql -p…`, `sshpass`, clés `sk-…` et
+JWT — en plus du `secrets_filter` intégré d'atuin. Seules les **valeurs
+littérales** sont visées : `TOKEN=$(…)` ou `-p "$PASS"` restent enregistrés.
 
 ⚠️ Les regex atuin sont **non ancrées** : le motif `l` filtrerait tout ce qui
 contient un « l ». Toujours écrire `^…$`, et vérifier après coup avec

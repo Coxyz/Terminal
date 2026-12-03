@@ -1,3 +1,16 @@
+# ── Humain ou agent ? ─────────────────────────────────────────────────────────
+# Les surcouches de commandes (ls→eza, cat→bat/glow/lnav, grep/diff d'oh-my-zsh)
+# ne servent qu'à un humain au clavier. Les agents (Claude Code, Codex, Cursor…)
+# reprennent les alias et fonctions du shell : avec elles, `ls -t`, `cat`,
+# `grep -r` changent de comportement ou cassent. Sans vrai terminal, ou dans un
+# agent, on ne charge donc ni surcouches, ni atuin, ni la question de MAJ.
+if [[ -o interactive && -t 0 && -t 1 ]] \
+  && [[ -z "${CLAUDECODE}${AI_AGENT}${CODEX_SANDBOX}${CODEX_THREAD_ID}${CURSOR_AGENT}${GEMINI_CLI}" ]]; then
+  _term_human=1
+else
+  _term_human=0
+fi
+
 # ── Oh My Zsh ────────────────────────────────────────────────────────────────
 export ZSH="$HOME/.oh-my-zsh"
 ZSH_THEME="aussiegeek-custom"
@@ -81,12 +94,18 @@ unset _zsh_file
 # ── Atuin (après export.zsh : permet TERMINAL_DISABLE_ATUIN / ATUIN_*) ────────
 # Doit rester APRÈS le chargement d'oh-my-zsh et de fzf.zsh pour que son
 # bindkey ^R écrase celui du plugin fzf.
-[[ -f "$_term_dir/atuin.zsh" ]] && source "$_term_dir/atuin.zsh"
+(( _term_human )) && [[ -f "$_term_dir/atuin.zsh" ]] && source "$_term_dir/atuin.zsh"
 
 # ── Auto-update (après export.zsh pour respecter les réglages TERMINAL_*) ─────
 [[ -f "$_term_dir/update.zsh" ]] && source "$_term_dir/update.zsh"
-typeset -f _term_update_check >/dev/null && _term_update_check
+(( _term_human )) && typeset -f _term_update_check >/dev/null && _term_update_check
 unset _term_dir
+
+# ── Agents : commandes standard, sans surcouche ───────────────────────────────
+if (( ! _term_human )); then
+  unalias ls grep egrep fgrep 2>/dev/null
+  unfunction cat diff 2>/dev/null
+fi
 
 # ── Customs ───────────────────────────────────────────────────────────────────
 export VIRTUAL_ENV_DISABLE_PROMPT=1

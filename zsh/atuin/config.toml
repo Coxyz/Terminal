@@ -53,8 +53,19 @@ history_filter = [
   "^\\s*atuin(\\s.*)?$",
   # Raccourcis d'édition de la config zsh
   "^\\s*zsh-(config|alias|macros|export|update)\\s*$",
-  # Commandes sensibles : on ne veut pas de secret dans une base synchronisée
-  "^\\s*(export\\s+\\w*(TOKEN|SECRET|PASSWORD|KEY)\\w*=|.*--password[= ])",
+  # Contrôle de jobs, historique
+  "^\\s*(fg|bg|jobs|history)\\s*$",
+  # ── Secrets : jamais dans une base synchronisée ──
+  # (en plus du `secrets_filter` intégré d'atuin : clés AWS, GitHub, Slack…)
+  # Valeurs littérales seulement : `TOKEN=$(…)` ou `-p "$PASS"` restent gardés.
+  "\\b[A-Z0-9_]*(TOKEN|SECRET|PASSWORD|PASSWD|KEY|BW_SESSION)[A-Z0-9_]*=[\"']?[^\\s\"'$({][^\\s\"']{5,}",
+  "(?i)\\b(password|passwd|secret|token|api_?key|apikey)\\s*[:=]\\s*[\"']?[^\\s\"'$({][^\\s\"']{5,}",
+  "(?i)--?(password|passwd|token|api-key|secret)[= ]+[\"']?[^\\s\"'$-][^\\s\"']{3,}",
+  "(?i)bearer\\s+[A-Za-z0-9._~+/-]{16,}",
+  "(?i)[?&](key|token|api_key|access_token)=[A-Za-z0-9_-]{16,}",
+  "://[^/\\s:@]+:[^/\\s@$]+@",
+  "sk-(ant-)?[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\\.eyJ",
+  "(mysql|mariadb)\\b.*\\s-p\\S{3,}|sshpass\\s+-p|curl\\b.*\\s-u\\s+\\S+:\\S+|(?i)docker\\s+login\\b.*\\s-p\\s*\\S|-pass(in|out)?\\s+pass:",
   "^\\s*ssh(\\s.*)?$",
   "^\\s*(sudo\\s+)?rm(\\s.*)?$",
   "^\\s*(sudo\\s+)?reboot(\\s.*)?$",

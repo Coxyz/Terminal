@@ -321,53 +321,41 @@ zsh-restore() {
 #------ SMART CAT / IMAGE VIEWER ------#
 # `cat` route selon le fichier : images → feh, Markdown → glow, logs → lnav,
 # le reste → bat/batcat (ou le cat natif en dernier recours).
-# Détermination du binaire cat à utiliser (bat, batcat ou cat natif)
-if command -v bat >/dev/null 2>&1; then
-  _CAT_BIN="bat --paging=never"
-elif command -v batcat >/dev/null 2>&1; then
-  _CAT_BIN="batcat --paging=never"
-else
-  _CAT_BIN="command cat"
-fi
-
-# Fonction cat intelligente : inspecte le type MIME réel du fichier
+# Autonome (aucune variable globale) : les agents copient les fonctions du
+# shell mais pas ses variables. Hors terminal interactif → vrai cat, toujours.
 cat() {
-  # Si aucun argument ou si c'est un pipe/redirection, cat normal immédiat
-  if [[ $# -eq 0 || ! -t 1 ]]; then
-    eval "$_CAT_BIN" "$@"
+  # Pas d'argument, pipe/redirection ou shell non interactif : cat natif
+  if [[ $# -eq 0 || ! -t 1 || ! -o interactive ]]; then
+    command cat "$@"
     return
   fi
 
-  # Routage par extension : Markdown → glow, logs → lnav (si l'outil est là)
   if [[ -f "$1" ]]; then
+    # Routage par extension : Markdown → glow, logs → lnav (si l'outil est là)
     case "${1:l}" in
       *.md|*.markdown)
-        if command -v glow >/dev/null 2>&1; then
-          glow "$@"
-          return
-        fi
-        ;;
+        (( $+commands[glow] )) && { glow "$@"; return; } ;;
       *.log)
-        if command -v lnav >/dev/null 2>&1; then
-          lnav "$@"
-          return
-        fi
-        ;;
+        (( $+commands[lnav] )) && { lnav "$@"; return; } ;;
     esac
-  fi
 
-  # On ne teste que si le premier argument est un fichier existant
-  if [[ -f "$1" && -n "$DISPLAY" ]] && command -v feh >/dev/null 2>&1; then
-    # Extrait le type MIME (ex: image/jpeg, text/plain)
-    local mime_type=$(file --brief --mime-type "$1" 2>/dev/null)
-
-    # Si le type MIME commence par "image/", on lance feh (sauf pour les fichiers SVG qui s'ouvrent mal dans feh)
-    if [[ "$mime_type" == image/* && "$mime_type" != "image/svg+xml" ]]; then
-      feh "$1" &!
-      return
+    # Images (hors SVG, mal rendu par feh) → feh en tâche de fond
+    if [[ -n "$DISPLAY" ]] && (( $+commands[feh] )); then
+      local mime_type
+      mime_type="$(file --brief --mime-type "$1" 2>/dev/null)"
+      if [[ "$mime_type" == image/* && "$mime_type" != "image/svg+xml" ]]; then
+        feh "$1" &!
+        return
+      fi
     fi
   fi
 
-  # Repli par défaut sur le cat textuel
-  eval "$_CAT_BIN" "$@"
+  # Repli textuel : bat, batcat, puis le cat natif
+  if (( $+commands[bat] )); then
+    bat --paging=never "$@"
+  elif (( $+commands[batcat] )); then
+    batcat --paging=never "$@"
+  else
+    command cat "$@"
+  fi
 }
