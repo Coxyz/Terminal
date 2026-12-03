@@ -3,7 +3,9 @@
 # =============================================================================
 
 # ── Binaire ───────────────────────────────────────────────────────────────────
-[ -f "$HOME/.fzf.zsh" ] && source "$HOME/.fzf.zsh"
+# Le plugin oh-my-zsh `fzf` a normalement déjà chargé widgets et complétion :
+# ~/.fzf.zsh n'est sourcé qu'en repli, pour ne pas tout configurer deux fois.
+(( ${+widgets[fzf-file-widget]} )) || { [ -f "$HOME/.fzf.zsh" ] && source "$HOME/.fzf.zsh"; }
 
 # ── Commandes ─────────────────────────────────────────────────────────────────
 # Binaire fd : `fd` (brew/cargo) ou `fdfind` (apt Debian/Ubuntu), sinon find.

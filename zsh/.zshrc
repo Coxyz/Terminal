@@ -20,6 +20,12 @@ plugins=(
   zsh-syntax-highlighting
 )
 
+# Complétions perso (ex. générées par `cmd completions zsh > ~/.zfunc/_cmd`) :
+# ajoutées AVANT oh-my-zsh pour être prises par son unique `compinit`.
+# Ne jamais rappeler `compinit` ailleurs (export.zsh…) : chaque appel coûte
+# ~150-300 ms et invalide le cache de complétion.
+[[ -d "$HOME/.zfunc" ]] && fpath+=("$HOME/.zfunc")
+
 source "$ZSH/oh-my-zsh.sh"
 
 # ── PATH ──────────────────────────────────────────────────────────────────────
@@ -54,8 +60,13 @@ export EDITOR='vim'
 command -v nvim >/dev/null 2>&1 && export EDITOR='nvim'
 
 # ── Fichiers custom partagés + locaux ─────────────────────────────────────────
+# Rangés dans $ZSH_CUSTOM/terminal/ et non à la racine de $ZSH_CUSTOM : oh-my-zsh
+# source automatiquement tout $ZSH_CUSTOM/*.zsh, ce qui les chargeait DEUX fois
+# (et dans le désordre : atuin avant export). Ici, chacun est lu une seule fois.
+_term_dir="$ZSH_CUSTOM/terminal"
+
 for _zsh_file in \
-  "$ZSH_CUSTOM/fzf.zsh" \
+  "$_term_dir/fzf.zsh" \
   "$ZSH_CUSTOM/aliases/default.zsh" \
   "$ZSH_CUSTOM/aliases/local.zsh" \
   "$ZSH_CUSTOM/macros/default.zsh" \
@@ -65,16 +76,17 @@ done
 unset _zsh_file
 
 # ── Overrides locaux (exports propres à la machine) ───────────────────────────
-[[ -f "$ZSH_CUSTOM/export.zsh" ]] && source "$ZSH_CUSTOM/export.zsh"
+[[ -f "$_term_dir/export.zsh" ]] && source "$_term_dir/export.zsh"
 
 # ── Atuin (après export.zsh : permet TERMINAL_DISABLE_ATUIN / ATUIN_*) ────────
 # Doit rester APRÈS le chargement d'oh-my-zsh et de fzf.zsh pour que son
 # bindkey ^R écrase celui du plugin fzf.
-[[ -f "$ZSH_CUSTOM/atuin.zsh" ]] && source "$ZSH_CUSTOM/atuin.zsh"
+[[ -f "$_term_dir/atuin.zsh" ]] && source "$_term_dir/atuin.zsh"
 
 # ── Auto-update (après export.zsh pour respecter les réglages TERMINAL_*) ─────
-[[ -f "$ZSH_CUSTOM/update.zsh" ]] && source "$ZSH_CUSTOM/update.zsh"
+[[ -f "$_term_dir/update.zsh" ]] && source "$_term_dir/update.zsh"
 typeset -f _term_update_check >/dev/null && _term_update_check
+unset _term_dir
 
 # ── Customs ───────────────────────────────────────────────────────────────────
 export VIRTUAL_ENV_DISABLE_PROMPT=1

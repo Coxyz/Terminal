@@ -6,7 +6,7 @@
 alias zsh-config='$EDITOR ~/.zshrc'
 alias zsh-alias='$EDITOR $ZSH_CUSTOM/aliases/local.zsh'
 alias zsh-macros='$EDITOR $ZSH_CUSTOM/macros/local.zsh'
-alias zsh-export='$EDITOR $ZSH_CUSTOM/export.zsh'
+alias zsh-export='$EDITOR $ZSH_CUSTOM/terminal/export.zsh'
 # zsh-update : défini comme fonction dans update.zsh
 
 #------- MAIN -------#

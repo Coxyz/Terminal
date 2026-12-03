@@ -25,7 +25,9 @@ Mets `TERMINAL_VERBOSE=true` pour tout revoir.
 ## Mise à jour
 
 Au démarrage d'un shell, un check throttlé (≈1×/jour) compare le dernier commit
-`main` à la version installée. Si une nouvelle version existe, le shell propose :
+`main` à la version installée. Il tourne **en arrière-plan** : il ne retarde
+jamais l'ouverture du terminal. S'il trouve une nouvelle version, c'est le
+shell **suivant** qui propose :
 
 ```
 [terminal] Nouvelle version dispo (a1b2c3d).
@@ -53,8 +55,23 @@ zsh/
   aussiegeek-custom.zsh-theme  thème du prompt
 ```
 
+Sur la machine, `export.zsh`, `fzf.zsh`, `atuin.zsh` et `update.zsh` sont
+installés dans `$ZSH_CUSTOM/terminal/` — **pas** à la racine de `$ZSH_CUSTOM`,
+qu'oh-my-zsh source automatiquement (ils seraient lus deux fois). L'installeur
+déplace ceux d'une ancienne installation.
+
 Les fichiers `*/local.zsh` et `export.zsh` te sont réservés : ils sont créés une
 fois puis **jamais écrasés** par les mises à jour. Mets-y tes personnalisations.
+
+### Garder un démarrage rapide
+
+- N'appelle **jamais** `compinit` dans `export.zsh` ou `local.zsh` : oh-my-zsh le
+  fait déjà, et chaque appel en plus coûte 150 à 300 ms. Pour des complétions
+  perso, dépose-les dans `~/.zfunc/` (ajouté au `fpath` par `.zshrc`).
+- Préfère `$TTY` à `$(tty)` (pas de processus lancé).
+- Mesure : `time zsh -i -c exit` (≈ 150 ms attendu).
+- Ne mets **aucun secret** dans `export.zsh` (`BW_SESSION`, tokens…) : il est
+  copié dans les archives de `zsh-backup`.
 
 ## Listing avec eza
 

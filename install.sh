@@ -449,19 +449,41 @@ download_if_missing() {
   download "$src" "$dest"
 }
 
+# Fichiers chargés par .zshrc : dans un sous-dossier, PAS à la racine de
+# $ZSH_CUSTOM — oh-my-zsh source tout $ZSH_CUSTOM/*.zsh, ils étaient donc lus
+# deux fois à chaque démarrage.
+TERM_DIR="$ZSH_CUSTOM/terminal"
+
+# Migration des anciennes installations (fichiers à la racine de $ZSH_CUSTOM).
+# export.zsh est un fichier local : déplacé tel quel, jamais écrasé.
+if [ -f "$ZSH_CUSTOM/export.zsh" ] && [ ! -f "$TERM_DIR/export.zsh" ]; then
+  mkdir -p "$TERM_DIR"
+  mv "$ZSH_CUSTOM/export.zsh" "$TERM_DIR/export.zsh"
+  info "export.zsh déplacé dans $TERM_DIR"
+elif [ -f "$ZSH_CUSTOM/export.zsh" ]; then
+  warn "$ZSH_CUSTOM/export.zsh ET $TERM_DIR/export.zsh existent — seul le second est chargé par .zshrc (oh-my-zsh source encore l'ancien : fusionne-les puis supprime-le)"
+fi
+# Fichiers partagés de l'ancienne disposition : réécrits plus bas dans TERM_DIR.
+for _old in fzf.zsh atuin.zsh update.zsh; do
+  if [ -f "$ZSH_CUSTOM/$_old" ]; then
+    rm -f "$ZSH_CUSTOM/$_old"
+    info "Ancien $_old retiré de la racine de $ZSH_CUSTOM"
+  fi
+done
+
 # Fichiers partagés : toujours synchronisés avec le dépôt
 download "$RAW_BASE/.zshrc"                      "$HOME/.zshrc"
 download "$RAW_BASE/aliases/default.zsh"         "$ZSH_CUSTOM/aliases/default.zsh"
 download "$RAW_BASE/macros/default.zsh"          "$ZSH_CUSTOM/macros/default.zsh"
-download "$RAW_BASE/fzf.zsh"                     "$ZSH_CUSTOM/fzf.zsh"
-download "$RAW_BASE/atuin.zsh"                   "$ZSH_CUSTOM/atuin.zsh"
-download "$RAW_BASE/update.zsh"                  "$ZSH_CUSTOM/update.zsh"
+download "$RAW_BASE/fzf.zsh"                     "$TERM_DIR/fzf.zsh"
+download "$RAW_BASE/atuin.zsh"                   "$TERM_DIR/atuin.zsh"
+download "$RAW_BASE/update.zsh"                  "$TERM_DIR/update.zsh"
 download "$RAW_BASE/aussiegeek-custom.zsh-theme" "$ZSH_CUSTOM/themes/aussiegeek-custom.zsh-theme"
 
 # Fichiers locaux : créés une fois puis jamais écrasés
 download_if_missing "$RAW_BASE/aliases/local.zsh" "$ZSH_CUSTOM/aliases/local.zsh" "aliases/local.zsh"
 download_if_missing "$RAW_BASE/macros/local.zsh"  "$ZSH_CUSTOM/macros/local.zsh"  "macros/local.zsh"
-download_if_missing "$RAW_BASE/export.zsh"        "$ZSH_CUSTOM/export.zsh"        "export.zsh"
+download_if_missing "$RAW_BASE/export.zsh"        "$TERM_DIR/export.zsh"          "export.zsh"
 
 # Config atuin : fichier partagé (hors ZSH_CUSTOM, chemin imposé par atuin).
 # Les réglages propres à une machine passent par les variables ATUIN_* de
@@ -471,7 +493,7 @@ download "$RAW_BASE/atuin/config.toml" \
 
 # ── Éditeur par défaut ────────────────────────────────────────────────────────
 step "Configuration éditeur"
-EXPORT_ZSH="$ZSH_CUSTOM/export.zsh"
+EXPORT_ZSH="$TERM_DIR/export.zsh"
 MACROS_DEFAULT_FILE="$ZSH_CUSTOM/macros/default.zsh"
 MACROS_LOCAL_FILE="$ZSH_CUSTOM/macros/local.zsh"
 zsh_editor_runner="export ZSH_CUSTOM='$ZSH_CUSTOM'; [ -f '$MACROS_DEFAULT_FILE' ] && source '$MACROS_DEFAULT_FILE'; [ -f '$MACROS_LOCAL_FILE' ] && source '$MACROS_LOCAL_FILE'; typeset -f zsh-editor >/dev/null && zsh-editor"

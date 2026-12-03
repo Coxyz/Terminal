@@ -4,8 +4,9 @@
 # Au démarrage du shell, compare le dernier commit de la branche `main` du dépôt
 # avec la version installée localement. Le check est :
 #   - throttlé : au plus une requête réseau tous les N jours ;
-#   - synchrone mais à timeout court : le prompt apparaît dans LE shell courant
-#     (pas au démarrage suivant) ;
+#   - asynchrone : la requête part en arrière-plan et ne retarde JAMAIS le
+#     démarrage (elle coûtait 0,1 à 3 s par shell). Si elle trouve une MAJ, elle
+#     pose un flag que le shell SUIVANT propose ;
 #   - persistant : tant qu'une MAJ est en attente, chaque shell la propose.
 #
 # Réglages — surchargeables dans export.zsh :
@@ -15,7 +16,7 @@
 # =============================================================================
 
 : ${TERMINAL_REPO:=Coxyz/Terminal}
-: ${TERMINAL_UPDATE_INTERVAL_DAYS:=0}
+: ${TERMINAL_UPDATE_INTERVAL_DAYS:=1}
 : ${TERMINAL_DISABLE_AUTO_UPDATE:=false}
 : ${TERMINAL_INSTALL_URL:=https://raw.githubusercontent.com/$TERMINAL_REPO/main/install.sh}
 
@@ -40,7 +41,7 @@ zsh-update() {
   fi
 }
 
-# ── Check distant : throttlé + synchrone (timeout court) ───────────────────────
+# ── Check distant : throttlé, lancé en arrière-plan par _term_update_check ─────
 # Met (ou retire) le flag selon que le SHA distant diffère du SHA installé.
 # Récupère le SHA via l'API GitHub (header sha = texte brut, pas de JSON).
 _term_check_remote() {
@@ -91,13 +92,12 @@ _term_prompt_update() {
 }
 
 # ── Point d'entrée ────────────────────────────────────────────────────────────
-# Ce fichier ne fait que DÉFINIR des fonctions : il NE lance PAS le check au source.
-# Raison : oh-my-zsh auto-source tous les $ZSH_CUSTOM/*.zsh (dont ce fichier) AVANT
-# que .zshrc ne charge export.zsh, puis .zshrc le re-source. Lancer le check ici
-# le ferait tourner deux fois (double prompt) et en ignorant les réglages
-# TERMINAL_* de export.zsh. C'est donc .zshrc qui appelle _term_update_check, une
-# seule fois, une fois export.zsh chargé.
+# Ce fichier ne fait que DÉFINIR des fonctions : c'est .zshrc qui appelle
+# _term_update_check, une seule fois, une fois export.zsh chargé (pour respecter
+# les réglages TERMINAL_*).
 _term_update_check() {
-  _term_check_remote      # synchrone : peut poser le flag immédiatement…
-  _term_prompt_update     # …que le prompt détecte aussitôt dans CE shell.
+  _term_prompt_update     # flag posé par un check précédent → proposé maintenant
+  # Check réseau détaché : &! = arrière-plan + disown (pas de message de job,
+  # pas d'attente). Sorties coupées pour ne jamais polluer le prompt.
+  _term_check_remote >/dev/null 2>&1 &!
 }

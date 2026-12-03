@@ -9,7 +9,7 @@ mkcd() {
 
 # Changer l'éditeur par défaut avec détection dynamique
 zsh-editor() {
-  local _local_file="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/export.zsh"
+  local _local_file="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/terminal/export.zsh"
   local -a _editors
   local -A _seen
   local _cmd _line _desktop _desktop_file _exec _choice _editor _tmp
@@ -91,7 +91,7 @@ zsh-editor() {
   fi
 
   _editor="${_editors[$_choice]}"
-  touch "$_local_file"
+  mkdir -p "${_local_file:h}" && touch "$_local_file"
   _tmp="$(grep -v '^export EDITOR=' "$_local_file" 2>/dev/null || true)"
   printf '%s\nexport EDITOR='"'"'%s'"'"'\n' "$_tmp" "$_editor" > "$_local_file"
   export EDITOR="$_editor"
