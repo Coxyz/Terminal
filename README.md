@@ -69,7 +69,11 @@ fois puis **jamais écrasés** par les mises à jour. Mets-y tes personnalisatio
   fait déjà, et chaque appel en plus coûte 150 à 300 ms. Pour des complétions
   perso, dépose-les dans `~/.zfunc/` (ajouté au `fpath` par `.zshrc`).
 - Préfère `$TTY` à `$(tty)` (pas de processus lancé).
-- Mesure : `time zsh -i -c exit` (≈ 150 ms attendu).
+- L'installeur s'en charge à chaque MAJ : `skip_global_compinit=1` dans
+  `~/.zshenv` sur Debian/Ubuntu (sinon `/etc/zsh/zshrc` lance un 2e `compinit`)
+  et précompilation `.zwc` des fichiers chargés au démarrage (zsh ignore un
+  `.zwc` plus ancien que son source, donc jamais de version périmée).
+- Mesure : `time zsh -i -c exit` (≈ 150 ms sur un Mac, ≈ 400 ms sur un Raspberry Pi).
 - Ne mets **aucun secret** dans `export.zsh` (`BW_SESSION`, tokens…) : il est
   copié dans les archives de `zsh-backup`.
 

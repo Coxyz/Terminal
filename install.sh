@@ -631,6 +631,49 @@ PYEOF
   done
 fi
 
+# ── Démarrage rapide ──────────────────────────────────────────────────────────
+step "Optimisation du démarrage"
+
+# Debian/Ubuntu : /etc/zsh/zshrc lance son propre `compinit` AVANT celui
+# d'oh-my-zsh → complétion initialisée deux fois (~60 ms sur un Raspberry).
+# La variable prévue par Debian pour l'éviter doit être posée dans ~/.zshenv.
+if grep -qs 'skip_global_compinit' /etc/zsh/zshrc \
+    && ! grep -qs '^skip_global_compinit=1' "$HOME/.zshenv"; then
+  printf '\n# Coxyz/Terminal : oh-my-zsh lance déjà compinit (évite le doublon Debian/Ubuntu)\nskip_global_compinit=1\n' >> "$HOME/.zshenv"
+  info "skip_global_compinit=1 ajouté à ~/.zshenv (compinit global désactivé)"
+fi
+
+# Précompilation (.zwc) des fichiers chargés au démarrage : zsh lit le bytecode
+# au lieu de re-parser (~60 ms sur un Raspberry). Sans risque de version
+# périmée : zsh ignore un .zwc plus ancien que son source (ex. après un
+# `omz update`), il sera refait à la prochaine MAJ. oh-my-zsh ignore *.zwc.
+_zwc_count="$(ZSH_DIR="$HOME/.oh-my-zsh" ZSH_CUSTOM="$ZSH_CUSTOM" zsh -f 2>/dev/null <<'ZEOF' || true
+setopt extended_glob null_glob
+# Plugins activés dans .zshrc : seuls ceux-là sont compilés
+eval "$(sed -n '/^plugins=(/,/^)/p' "$HOME/.zshrc")"
+files=(
+  $HOME/.zshrc $HOME/.fzf.zsh
+  $ZSH_DIR/oh-my-zsh.sh $ZSH_DIR/lib/*.zsh
+  $ZSH_CUSTOM/(terminal|aliases|macros)/*.zsh
+  $ZSH_CUSTOM/themes/*.zsh-theme
+)
+for p in $plugins; do
+  files+=( $ZSH_DIR/plugins/$p/*.zsh $ZSH_CUSTOM/plugins/$p/**/*.zsh~*/(test|tests|spec|docs|images)/* )
+done
+n=0
+for f in ${(u)files}; do
+  [[ -f $f && ( ! -f $f.zwc || $f -nt $f.zwc ) ]] || continue
+  zcompile -R -- $f && (( n++ ))
+done
+print -r -- $n
+ZEOF
+)"
+if [ "${_zwc_count:-0}" -gt 0 ] 2>/dev/null; then
+  info "$_zwc_count fichier(s) zsh précompilé(s) (.zwc)"
+else
+  skip "Fichiers zsh déjà précompilés"
+fi
+
 # ── Version & cache (pour l'auto-update) ──────────────────────────────────────
 # REMOTE_SHA a été résolu en début de script (et a servi à épingler RAW_BASE),
 # donc la version enregistrée correspond exactement aux fichiers téléchargés.
