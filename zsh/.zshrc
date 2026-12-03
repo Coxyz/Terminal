@@ -46,7 +46,10 @@ source "$ZSH/oh-my-zsh.sh"
 if [[ ":$PATH:" != *":$HOME/.local/bin:"* ]]; then
   export PATH="$HOME/.local/bin:$PATH"
 fi
-typeset -U path PATH
+# -g obligatoire : `zsh-update` recharge .zshrc depuis une FONCTION, où un simple
+# `typeset` créerait un `path` local VIDE (→ « command not found: rm », eza/bat/
+# atuin non détectés pendant tout le rechargement).
+typeset -gU path PATH
 
 # ── Langue & format horaire ───────────────────────────────────────────────────
 # LC_TIME=C.UTF-8 : format 24h neutre, disponible partout (évite l'AM/PM)
