@@ -81,7 +81,11 @@ Code, Codex, Cursor, Gemini CLI — détectés par `CLAUDECODE`, `AI_AGENT`,
 `CODEX_*`…) ou sans TTY, `.zshrc` laisse les commandes standard, et ne charge ni
 atuin ni la proposition de mise à jour. Raison : les agents reprennent les alias
 et fonctions du shell, et `ls -t`, `cat`, `grep -r` y cassaient ou mentaient.
-Leurs commandes ne finissent plus non plus dans l'historique atuin.
+Leurs commandes ne finissent plus non plus dans l'historique atuin : à chaque
+install/MAJ, l'installeur retire aussi les hooks `atuin hook claude-code` des
+`settings.json` de Claude Code (`~/.claude/`, `$CLAUDE_CONFIG_DIR`, profils
+Orca), qui y envoyaient chaque commande lancée par Claude (sauvegarde
+`.bak-atuin`, le reste du fichier est conservé).
 
 ## Listing avec eza
 
@@ -229,4 +233,5 @@ export TERMINAL_DISABLE_ATUIN=true
 | `TERMINAL_NO_AUTO_EXEC` | `0` | `1` désactive le `exec zsh` auto après install |
 | `TERMINAL_VERBOSE` | `false` | `true` affiche aussi les « déjà à jour » |
 | `TERMINAL_DISABLE_ATUIN` | `false` | `true` désactive l'intégration atuin |
+| `TERMINAL_KEEP_ATUIN_AGENT_HOOKS` | `false` | `true` : l'installeur garde les hooks atuin de Claude Code |
 | `TERMINAL_SKIP_ATUIN_LOGIN` | `false` | `true` : l'installeur ne propose pas la connexion atuin |

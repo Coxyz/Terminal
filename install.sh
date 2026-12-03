@@ -583,6 +583,54 @@ else
   fi
 fi
 
+# ── Claude Code : pas de hooks atuin ──────────────────────────────────────────
+# `atuin hook install claude-code` pose des hooks Pre/PostToolUse qui envoient
+# chaque commande lancée PAR Claude dans l'historique atuin (author=claude-code),
+# synchronisé sur toutes les machines. On ne veut que les commandes tapées à la
+# main : ces hooks sont retirés à chaque install/MAJ (le reste du settings.json
+# est conservé tel quel, avec une sauvegarde .bak-atuin avant modification).
+# TERMINAL_KEEP_ATUIN_AGENT_HOOKS=true pour les garder.
+step "Claude Code — hooks atuin"
+if [ "${TERMINAL_KEEP_ATUIN_AGENT_HOOKS:-false}" = "true" ]; then
+  skip "Hooks atuin de Claude Code conservés (TERMINAL_KEEP_ATUIN_AGENT_HOOKS=true)"
+else
+  for _cc_settings in \
+    "$HOME/.claude/settings.json" \
+    "${CLAUDE_CONFIG_DIR:+$CLAUDE_CONFIG_DIR/settings.json}" \
+    "$HOME/Library/Application Support/orca/claude-profiles/"*/home/settings.json; do
+    [ -n "$_cc_settings" ] && [ -f "$_cc_settings" ] || continue
+    grep -q 'atuin hook' "$_cc_settings" 2>/dev/null || continue
+    if ! command -v python3 &>/dev/null; then
+      warn "Hooks atuin dans $_cc_settings — python3 absent, retire-les à la main"
+      continue
+    fi
+    cp "$_cc_settings" "$_cc_settings.bak-atuin"
+    if python3 - "$_cc_settings" <<'PYEOF'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+h = d.get("hooks", {})
+for ev in list(h):
+    for m in h[ev]:
+        m["hooks"] = [x for x in m.get("hooks", [])
+                      if not x.get("command", "").strip().startswith("atuin hook")]
+    h[ev] = [m for m in h[ev] if m["hooks"]]
+    if not h[ev]:
+        del h[ev]
+if not h:
+    d.pop("hooks", None)
+json.dump(d, open(p, "w"), indent=2, ensure_ascii=False)
+open(p, "a").write("\n")
+PYEOF
+    then
+      info "Hooks atuin retirés de $_cc_settings (sauvegarde : .bak-atuin)"
+    else
+      mv "$_cc_settings.bak-atuin" "$_cc_settings"
+      warn "Impossible de modifier $_cc_settings — fichier laissé intact"
+    fi
+  done
+fi
+
 # ── Version & cache (pour l'auto-update) ──────────────────────────────────────
 # REMOTE_SHA a été résolu en début de script (et a servi à épingler RAW_BASE),
 # donc la version enregistrée correspond exactement aux fichiers téléchargés.
